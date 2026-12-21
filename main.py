@@ -1,13 +1,10 @@
 import cv2 as cv
 import mediapipe as mp
+import argparse
 
-
-image = cv.imread('person.jpg')
-#detecting the face
-faceDetection = mp.solutions.face_detection
-H,W,_ = image.shape
-with faceDetection.FaceDetection(min_detection_confidence=0.5,model_selection=0) as fd:
-    imageInRGB = cv.cvtColor(image,cv.COLOR_BGR2RGB)
+def process_image(img,fd):
+    H,W,_ = img.shape
+    imageInRGB = cv.cvtColor(img,cv.COLOR_BGR2RGB)
     output = fd.process(imageInRGB)
     if output.detections is not None:
         for detection in output.detections:
@@ -19,9 +16,36 @@ with faceDetection.FaceDetection(min_detection_confidence=0.5,model_selection=0)
                 x2 = int(x1+w*W)
                 y2 = int(y1+h*H)
                 #blur the face
-                image[y1:y2,x1:x2,:] = cv.blur(image[y1:y2,x1:x2,:],(100,100))
+                img[y1:y2,x1:x2,:] = cv.blur(img[y1:y2,x1:x2,:],(100,100))
+    return img
 
-cv.imshow("person",image)
-cv.waitKey(0)
+parser = argparse.ArgumentParser()
 
+parser.add_argument("--mode", default="camera",
+                    choices=["image", "camera"])
+args = parser.parse_args()
 
+#detecting the face
+faceDetection = mp.solutions.face_detection
+
+with faceDetection.FaceDetection(min_detection_confidence=0.5,model_selection=0) as fd:
+
+    if args.mode == "image":
+        image = cv.imread('person.jpg')
+        img = process_image(image,fd)
+        cv.imshow("Person",img)
+        cv.waitKey(0)
+    elif args.mode == "camera":
+        cap= cv.VideoCapture(0)
+        while True:
+            _, frame = cap.read()
+            if not _:
+                break
+            img = process_image(frame,fd)
+            cv.imshow("Camera", img)
+
+            if cv.waitKey(1) & 0xFF == ord("q"):
+                break
+
+        cap.release()
+    cv.destroyAllWindows()
