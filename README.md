@@ -1,0 +1,1 @@
+This project is main for educational purposes and it isn't meant for professional due to using mediapipe
